@@ -1,0 +1,19 @@
+PLATFORM := ps5
+PS5_HOST ?= ps5
+PS5_PORT ?= 9021
+
+ifndef PS5_PAYLOAD_SDK
+$(error PS5_PAYLOAD_SDK is undefined)
+endif
+include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
+
+BIN := build/ps5/rpcsrv-ps5.elf
+SRCS := main.c rpc_serve.c app.c
+VERSION_TAG := $(or $(shell git describe --abbrev=6 --dirty --always --tags 2>/dev/null),unknown)
+CFLAGS := -Iheaders -Wall -Wextra -Werror -DVERSION_TAG=\"$(VERSION_TAG)\"
+LDLIBS := -lSceSystemService
+
+include Makefile.build
+
+test: $(BIN)
+	$(PS5_DEPLOY) -h $(PS5_HOST) -p $(PS5_PORT) $<

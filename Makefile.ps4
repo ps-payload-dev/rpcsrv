@@ -1,0 +1,19 @@
+PLATFORM := ps4
+PS4_HOST ?= ps4
+PS4_PORT ?= 9021
+
+ifndef PS4_PAYLOAD_SDK
+$(error PS4_PAYLOAD_SDK is undefined)
+endif
+include $(PS4_PAYLOAD_SDK)/toolchain/orbis.mk
+
+BIN := build/ps4/rpcsrv-ps4.elf
+SRCS := main.c rpc_serve.c app.c
+VERSION_TAG := $(or $(shell git describe --abbrev=6 --dirty --always --tags 2>/dev/null),unknown)
+CFLAGS := -Iheaders -Wall -Wextra -Werror -DVERSION_TAG=\"$(VERSION_TAG)\"
+LDLIBS := -lSceSystemService
+
+include Makefile.build
+
+test: $(BIN)
+	$(PS4_DEPLOY) -h $(PS4_HOST) -p $(PS4_PORT) $<
