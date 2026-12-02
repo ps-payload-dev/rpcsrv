@@ -165,6 +165,31 @@ report_clients(int *clients, int *count, long *sent) {
   }
 }
 
+/* Detect a resume from rest mode: CLOCK_MONOTONIC stops while suspended but
+ * wall time does not, so a jump in (wall - monotonic) of over 5s means the
+ * system slept and the listening socket must be reopened. */
+static int
+resumed_from_suspend(void) {
+  static time_t last_offset;
+  static int known;
+  struct timespec mono;
+  time_t offset;
+  int resumed;
+
+  if(clock_gettime(CLOCK_MONOTONIC, &mono)) {
+    return 0;
+  }
+  offset = time(0) - mono.tv_sec;
+  resumed = known && offset - last_offset > 5;
+  last_offset = offset;
+  known = 1;
+
+  return resumed;
+}
+
+/* Poll loop serving the current title id to up to CLIENT_LIMIT clients. The
+ * listener is rebuilt after a resume from rest mode, listener errors or
+ * repeated accept failures; closed clients are detected via a peek recv. */
 int
 rpc_serve(uint16_t port) {
   struct pollfd watched[CLIENT_LIMIT + 1];
@@ -189,6 +214,12 @@ rpc_serve(uint16_t port) {
     result = poll(watched, count + 1, POLL_MS);
     if(result < 0 && errno != EINTR) {
       break;
+    }
+
+    if(resumed_from_suspend()) {
+      listener = reopen_listener(listener, port);
+      failures = 0;
+      continue;
     }
 
     if(result > 0) {

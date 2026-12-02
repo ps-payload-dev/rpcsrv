@@ -52,6 +52,9 @@ title_id_valid(const char *title_id) {
   return 1;
 }
 
+/* Check whether a process is the foreground game: its app id must match the
+ * big app, it needs a well-formed title id, and ShellUI, Sce* system
+ * processes and the ps2 emulator compiler are excluded. */
 static int
 game_process(const struct kinfo_proc *ki, int app_id, app_info_t *info) {
   if(sceKernelGetAppInfo(ki->ki_pid, info) || (int)info->app_id != app_id) {

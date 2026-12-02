@@ -43,6 +43,9 @@ typedef struct notify_request {
 
 int sceKernelSendNotificationRequest(int, notify_request_t *, size_t, int);
 
+/* Scan the kern.proc.all sysctl (mib 1.14.8) for a thread name, skipping
+ * ourselves. Reads kinfo_proc by raw offset (pid at 72, tdname at 447)
+ * since the layout is not exposed by the SDK headers; last match wins. */
 static pid_t
 find_pid(const char *name) {
   int mib[4] = { 1, 14, 8, 0 };
